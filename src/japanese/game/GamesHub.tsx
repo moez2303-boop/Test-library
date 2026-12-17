@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { GATE_APPS } from "./KanjiGate";
+import { QuickDrill } from "./QuickDrill";
+import { QUICK_KINDS, type QuickKind } from "./quick/questions";
 import { ClueDetective } from "./ClueDetective";
 import { ConversationGame } from "./ConversationGame";
 import { GrammarBattle } from "./GrammarBattle";
@@ -10,10 +12,12 @@ import { DETECTIVE_CASES } from "./detective";
 import { GRAMMAR_ITEMS } from "./grammar";
 import { WORDS } from "./words";
 
-type GameKey = "talk" | "match" | "tower" | "battle" | "detective" | "gate";
+type GameKey = "talk" | "drill" | "match" | "tower" | "battle" | "detective" | "gate";
 
 const GATE_BASE = "https://moez2303-boop.github.io/Test-library/japanese/";
-const gateUrl = (app: string) => `${GATE_BASE}?app=${app}#kanji-gate`;
+const ALL_KINDS = QUICK_KINDS.map((k) => k.kind);
+const gateUrl = (app: string, kinds: QuickKind[]) =>
+  `${GATE_BASE}?app=${app}${kinds.length === ALL_KINDS.length ? "" : `&types=${kinds.join(",")}`}#kanji-gate`;
 
 function CopyLink({ url }: { url: string }) {
   const [copied, setCopied] = useState(false);
@@ -38,17 +42,43 @@ function CopyLink({ url }: { url: string }) {
 }
 
 function GateSetup({ onBack }: { onBack: () => void }) {
+  const [kinds, setKinds] = useState<QuickKind[]>(ALL_KINDS);
+  const toggle = (k: QuickKind) =>
+    setKinds((cur) => (cur.includes(k) ? (cur.length > 1 ? cur.filter((x) => x !== k) : cur) : [...cur, k]));
   return (
     <div className="mx-auto max-w-2xl">
       <button onClick={onBack} className="mb-3 text-sm text-sumi-soft hover:text-sumi">
         ← All games
       </button>
       <h1 className="font-display text-2xl font-bold">
-        <span className="jp">漢字ゲート</span> <span className="font-sans text-base font-semibold text-sumi-soft">Kanji gate</span>
+        <span className="jp">クイックゲート</span> <span className="font-sans text-base font-semibold text-sumi-soft">Quick gate</span>
       </h1>
       <p className="mt-1 text-sm text-sumi-soft">
-        A home-screen icon that asks one kanji reading, then opens the app for you once you get it right.
+        A home-screen icon that asks one quick question (no sound), then opens the app for you once you get it right.
       </p>
+
+      <section className="mt-5 rounded-2xl bg-card p-5 ring-1 ring-sumi/5">
+        <h2 className="font-semibold">Question types</h2>
+        <p className="mt-1 text-sm text-sumi-soft">The gate picks one at random each time. Untick any you don't want; the links below update.</p>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {QUICK_KINDS.map((k) => (
+            <button
+              key={k.kind}
+              onClick={() => toggle(k.kind)}
+              aria-pressed={kinds.includes(k.kind)}
+              className={`rounded-full px-3 py-1.5 text-sm ${
+                kinds.includes(k.kind) ? "bg-sumi text-washi" : "border border-sumi/15 text-sumi-soft hover:bg-washi-dark"
+              }`}
+            >
+              {kinds.includes(k.kind) ? "✓ " : ""}
+              <span className="jp">{k.jp}</span> {k.label}
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-sumi-soft">
+          Changed the types? Add the new link to your Home Screen again (and remove the old icon).
+        </p>
+      </section>
 
       <section className="mt-5 rounded-2xl bg-card p-5 ring-1 ring-sumi/5">
         <h2 className="font-semibold">Set it up on iPhone (1 minute per app)</h2>
@@ -71,11 +101,11 @@ function GateSetup({ onBack }: { onBack: () => void }) {
             <div key={key} className="rounded-xl bg-washi p-3">
               <div className="mb-1 flex items-center justify-between text-sm font-semibold">
                 <span>{a.name}</span>
-                <a href={gateUrl(key)} className="text-xs font-normal text-ai underline">
+                <a href={gateUrl(key, kinds)} className="text-xs font-normal text-ai underline">
                   Try it
                 </a>
               </div>
-              <CopyLink url={gateUrl(key)} />
+              <CopyLink url={gateUrl(key, kinds)} />
             </div>
           ))}
         </div>
@@ -99,6 +129,14 @@ const GAMES: { key: GameKey; badge: string; jp: string; en: string; about: strin
     en: "Conversation partner",
     about: "Chat in Japanese about a topic, with gentle live corrections.",
     stat: () => "Type or speak · uses Claude",
+  },
+  {
+    key: "drill",
+    badge: "速",
+    jp: "クイック練習",
+    en: "Quick drill",
+    about: "Rapid mixed questions: pictures, particles, conjugation, readings, grammar.",
+    stat: () => `Best streak: ${loadNumber("kotoba.drillBest")}`,
   },
   {
     key: "match",
@@ -135,9 +173,9 @@ const GAMES: { key: GameKey; badge: string; jp: string; en: string; about: strin
   {
     key: "gate",
     badge: "門",
-    jp: "漢字ゲート",
-    en: "Kanji gate",
-    about: "A home-screen icon that asks a kanji reading before opening Instagram or X.",
+    jp: "クイックゲート",
+    en: "Quick gate",
+    about: "A home-screen icon that asks one quick question before opening Instagram or X.",
     stat: () => "Setup steps inside",
   },
 ];
@@ -150,6 +188,7 @@ export function GamesHub() {
   };
 
   if (game === "talk") return <ConversationGame onBack={back} />;
+  if (game === "drill") return <QuickDrill onBack={back} />;
   if (game === "match") return <WordMatchGame onBack={back} />;
   if (game === "tower") return <VocabTower onBack={back} />;
   if (game === "battle") return <GrammarBattle onBack={back} />;
