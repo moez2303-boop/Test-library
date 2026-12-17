@@ -44,7 +44,8 @@ function lastKind(): QuickKind | undefined {
 /**
  * The gate: one quick question (reading, meaning, picture, particle,
  * conjugation or grammar, at random). Answer correctly to pass; with
- * ?app=…, that app opens afterwards. Opened at #kanji-gate. No sound.
+ * ?app=…, a button then opens that app (never automatically, so there's
+ * time to read the explanation). Opened at #kanji-gate. No sound.
  */
 export function KanjiGate({ onOpenApp }: { onOpenApp: () => void }) {
   const kinds = useMemo(() => kindsFromParam(new URLSearchParams(window.location.search).get("types")), []);
@@ -78,7 +79,6 @@ export function KanjiGate({ onOpenApp }: { onOpenApp: () => void }) {
       saveStats(stats);
     }
     if (right) {
-      if (app) window.setTimeout(() => (window.location.href = app.url), 1500);
       const next = { day: todayKey(), count: loadPasses().count + 1 };
       setPasses(next);
       try {
@@ -112,7 +112,7 @@ export function KanjiGate({ onOpenApp }: { onOpenApp: () => void }) {
                 <p className="jp font-display text-2xl font-bold">正解！</p>
                 <p className="mt-1 text-sm">
                   You're through{tries > 1 ? ` (after ${tries} tries)` : ""}.
-                  {app ? ` Opening ${app.name}…` : " Switch back to your app."}
+                  {app ? ` Read the explanation, then tap below to open ${app.name}.` : " Switch back to your app."}
                 </p>
                 <div className="mt-4 flex flex-col items-center gap-2">
                   {app && (
